@@ -1,0 +1,28 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add a town",
+        "description": "Open the town's page on app.panneaupocket.com and paste its address. The address of an embedded sign works too.",
+        "data": { "url": "PanneauPocket address" }
+      }
+    },
+    "error": {
+      "invalid_url": "This is not the address of a town on app.panneaupocket.com.",
+      "not_found": "Town not found on PanneauPocket.",
+      "cannot_connect": "PanneauPocket cannot be reached. Try again in a moment."
+    },
+    "abort": { "already_configured": "This town is already added." }
+  },
+  "entity": {
+    "sensor": { "latest": { "name": "Latest sign" } },
+    "event": {
+      "sign": {
+        "name": "Sign",
+        "state_attributes": {
+          "event_type": { "state": { "new": "New sign", "updated": "Updated sign" } }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Ajouter une commune",
+        "description": "Ouvrez la page de la commune sur app.panneaupocket.com et collez son adresse. L'adresse d'un panneau intégré (« embeded ») convient aussi.",
+        "data": { "url": "Adresse PanneauPocket" }
+      }
+    },
+    "error": {
+      "invalid_url": "Cette adresse n'est pas celle d'une commune sur app.panneaupocket.com.",
+      "not_found": "Commune introuvable sur PanneauPocket.",
+      "cannot_connect": "PanneauPocket est injoignable. Réessayez dans un moment."
+    },
+    "abort": { "already_configured": "Cette commune est déjà ajoutée." }
+  },
+  "entity": {
+    "sensor": { "latest": { "name": "Dernier panneau" } },
+    "event": {
+      "sign": {
+        "name": "Panneau",
+        "state_attributes": {
+          "event_type": { "state": { "new": "Nouveau panneau", "updated": "Panneau modifié" } }
+        }
+      }
+    }
+  }
+}

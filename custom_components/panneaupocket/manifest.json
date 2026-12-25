@@ -1,0 +1,14 @@
+{
+  "domain": "panneaupocket",
+  "name": "PanneauPocket",
+  "after_dependencies": ["frontend"],
+  "codeowners": ["@leobatouxas"],
+  "config_flow": true,
+  "dependencies": ["http", "websocket_api"],
+  "documentation": "https://github.com/leobatouxas/ha-panneaupocket",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/leobatouxas/ha-panneaupocket/issues",
+  "requirements": [],
+  "version": "1.0.0"
+}

@@ -1,0 +1,1 @@
+{ "entity": { "sensor": { "latest": { "default": "mdi:bulletin-board" } }, "event": { "sign": { "default": "mdi:bullhorn" } } } }
