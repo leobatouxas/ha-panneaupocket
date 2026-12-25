@@ -152,13 +152,16 @@ function longDate(iso) {
   return date.toLocaleDateString("fr-FR", options);
 }
 
+// Clé de l'état d'historique qui porte le panneau ouvert.
+const STATE = "panneaupocket";
+
 class PanneauPocketCard extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
     this._cities = null;
     this._query = "";
-    this._onLocation = () => this._openFromUrl();
+    this._onLocation = () => this._route();
   }
 
   setConfig(config) {
@@ -179,13 +182,14 @@ class PanneauPocketCard extends HTMLElement {
     window.addEventListener("location-changed", this._onLocation);
     window.addEventListener("popstate", this._onLocation);
     this._subscribe();
-    this._openFromUrl();
+    this._route();
   }
 
   disconnectedCallback() {
     window.removeEventListener("location-changed", this._onLocation);
     window.removeEventListener("popstate", this._onLocation);
     this._unsubscribe();
+    this.shadowRoot.querySelector("dialog")?.close();
   }
 
   getCardSize() { return 12; }
@@ -200,7 +204,7 @@ class PanneauPocketCard extends HTMLElement {
       this._cities = data.cities;
       this._error = null;
       this._render();
-      this._openFromUrl();
+      this._route();
     }, message);
     this._subscription = subscription;
     subscription.catch(() => {
@@ -229,7 +233,7 @@ class PanneauPocketCard extends HTMLElement {
       this.shadowRoot.append(el("style", {}, STYLE));
       const created = el("dialog", { "aria-label": "Panneau" });
       created.addEventListener("click", (event) => { if (event.target === created) created.close(); });
-      created.addEventListener("close", () => this._clearUrl());
+      created.addEventListener("close", () => this._onClosed());
       this.shadowRoot.append(created);
     }
     this.shadowRoot.prepend(root);
@@ -311,22 +315,25 @@ class PanneauPocketCard extends HTMLElement {
   }
 
   _featured(sign) {
-    return el("button", { class: `surface featured${sign.media.length ? "" : " plain"}`, type: "button", onclick: () => this._open(sign) },
+    return el("button", { class: `surface featured${sign.media.length ? "" : " plain"}`, type: "button", onclick: () => this._push(sign.id) },
       this._picture(sign),
       el("div", { class: "body" }, this._meta(sign), el("h2", {}, sign.title), sign.text && el("p", { class: "excerpt" }, sign.text)));
   }
 
   _tile(sign) {
-    return el("button", { class: `surface tile${sign.media.length ? "" : " plain"}`, type: "button", onclick: () => this._open(sign) },
+    return el("button", { class: `surface tile${sign.media.length ? "" : " plain"}`, type: "button", onclick: () => this._push(sign.id) },
       this._picture(sign),
       el("div", { class: "body" }, this._meta(sign), el("h3", {}, sign.title), sign.text && el("p", { class: "excerpt" }, sign.text)));
   }
 
-  _open(sign) {
+  _show(sign) {
     const signs = this._cities.find((c) => c.signs.some((s) => s.id === sign.id)).signs;
     const index = signs.findIndex((s) => s.id === sign.id);
     const dialog = this.shadowRoot.querySelector("dialog");
-    const go = (step) => this._open(signs[index + step]);
+    const go = (step) => {
+      window.history.replaceState({ ...window.history.state, [STATE]: signs[index + step].id }, "");
+      this._route();
+    };
 
     // Seul HTML injecté : il est réduit à une liste blanche par l'intégration.
     const content = el("div", { class: "content" });
@@ -356,20 +363,34 @@ class PanneauPocketCard extends HTMLElement {
     scroll.focus();
   }
 
-  /** Ouvre le panneau demandé par une notification (?panneau=…). */
-  _openFromUrl() {
-    const id = new URLSearchParams(window.location.search).get("panneau");
-    if (!id || !this._cities || !this.isConnected || this._opened === id) return;
-    const sign = this._cities.flatMap((c) => c.signs).find((s) => s.id === id);
-    if (sign) { this._opened = id; this._open(sign); }
+  /** Un panneau ouvert a sa propre entrée d'historique : le retour du téléphone revient à la liste. */
+  _push(id) {
+    window.history.pushState({ [STATE]: id }, "");
+    this._route();
   }
 
-  _clearUrl() {
-    this._opened = null;
+  /** Aligne la fenêtre sur l'historique, et ouvre le panneau demandé par une notification (?panneau=…). */
+  _route() {
+    if (!this._cities || !this.isConnected) return;
+    const find = (id) => this._cities.flatMap((c) => c.signs).find((s) => s.id === id);
     const url = new URL(window.location.href);
-    if (!url.searchParams.has("panneau")) return;
-    url.searchParams.delete("panneau");
-    window.history.replaceState(window.history.state, "", url);
+    const asked = url.searchParams.get("panneau");
+    if (asked && find(asked)) {
+      // L'adresse demandée devient la liste, et le panneau s'ouvre par-dessus.
+      url.searchParams.delete("panneau");
+      window.history.replaceState(window.history.state, "", url);
+      window.history.pushState({ [STATE]: asked }, "");
+    }
+    const id = window.history.state?.[STATE];
+    const sign = id && find(id);
+    if (!sign) this.shadowRoot.querySelector("dialog")?.close();
+    else if (this._opened !== id) { this._opened = id; this._show(sign); }
+  }
+
+  /** Fermé par la croix, Échap ou le fond : l'entrée d'historique du panneau est retirée aussi. */
+  _onClosed() {
+    this._opened = null;
+    if (this.isConnected && window.history.state?.[STATE]) window.history.back();
   }
 }
 

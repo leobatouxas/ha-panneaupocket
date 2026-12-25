@@ -3,7 +3,7 @@
 from datetime import timedelta
 
 DOMAIN = "panneaupocket"
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 
 BASE_URL = "https://app.panneaupocket.com"
 SCAN_INTERVAL = timedelta(minutes=30)
