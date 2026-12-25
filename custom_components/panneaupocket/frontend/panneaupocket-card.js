@@ -97,7 +97,12 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
 .source { display: inline-block; margin-top: 20px; font-size: 14px; }
 
 @media (max-width: 600px) {
-  dialog { height: 100dvh; max-height: none; border-radius: 0; }
+  /* Plein écran : la croix reste sous l'encoche et le texte au-dessus de la barre d'accueil des iPhone. */
+  dialog {
+    height: 100dvh; max-height: none; border-radius: 0; box-sizing: border-box;
+    padding-top: var(--app-safe-area-inset-top, env(safe-area-inset-top, 0px));
+    padding-bottom: var(--app-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  }
 }
 @container (min-width: 700px) {
   .featured:not(.plain) { grid-template-columns: 5fr 6fr; }
@@ -162,6 +167,7 @@ class PanneauPocketCard extends HTMLElement {
     this._cities = null;
     this._query = "";
     this._onLocation = () => this._route();
+    this._onMenu = (event) => this._closeInsteadOfMenu(event);
   }
 
   setConfig(config) {
@@ -181,6 +187,7 @@ class PanneauPocketCard extends HTMLElement {
   connectedCallback() {
     window.addEventListener("location-changed", this._onLocation);
     window.addEventListener("popstate", this._onLocation);
+    window.addEventListener("hass-toggle-menu", this._onMenu, true);
     this._subscribe();
     this._route();
   }
@@ -188,6 +195,7 @@ class PanneauPocketCard extends HTMLElement {
   disconnectedCallback() {
     window.removeEventListener("location-changed", this._onLocation);
     window.removeEventListener("popstate", this._onLocation);
+    window.removeEventListener("hass-toggle-menu", this._onMenu, true);
     this._unsubscribe();
     this.shadowRoot.querySelector("dialog")?.close();
   }
@@ -385,6 +393,17 @@ class PanneauPocketCard extends HTMLElement {
     const sign = id && find(id);
     if (!sign) this.shadowRoot.querySelector("dialog")?.close();
     else if (this._opened !== id) { this._opened = id; this._show(sign); }
+  }
+
+  /**
+   * L'appli iPhone n'a pas de retour : glisser depuis le bord y demande le menu latéral.
+   * Le menu est inaccessible derrière un panneau ouvert, ce geste ferme donc le panneau.
+   */
+  _closeInsteadOfMenu(event) {
+    const dialog = this.shadowRoot.querySelector("dialog");
+    if (!dialog?.open) return;
+    event.stopImmediatePropagation();
+    dialog.close();
   }
 
   /** Fermé par la croix, Échap ou le fond : l'entrée d'historique du panneau est retirée aussi. */
